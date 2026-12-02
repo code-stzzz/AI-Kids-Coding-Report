@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AI_PRESETS } from "./catalog";
 import { AIError } from "./errors";
+import { MAX_RADAR_AXES, MAX_RADAR_DESCRIPTION, MIN_RADAR_AXES } from '../radar-templates';
 
 export const profileInput = z
   .object({
@@ -103,9 +104,14 @@ export const generateInput = z.object({
   nextStageContent: z.string().max(20000).default(""),
   radarDimensions: z
     .array(
-      z.object({ name: z.string().max(80), score: z.number().min(0).max(10) }),
+      z.object({
+        name: z.string().trim().min(1).max(80),
+        score: z.number().min(0).max(10),
+        description: z.string().max(MAX_RADAR_DESCRIPTION).optional(),
+      }),
     )
-    .length(6),
+    .min(MIN_RADAR_AXES)
+    .max(MAX_RADAR_AXES),
   coreStrengths: z.string().max(5000).default(""),
   areasToImprove: z.string().max(5000).default(""),
   competitionPlans: z.string().max(5000).default(""),

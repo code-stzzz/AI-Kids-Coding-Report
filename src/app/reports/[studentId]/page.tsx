@@ -35,16 +35,9 @@ import {
   CurriculumVersion
 } from '@/lib/data-api';
 import { RadarChart } from '@/components/RadarChart';
+import { RadarTemplatePicker } from '@/components/RadarTemplatePicker';
+import { applyRadarTemplate, DEFAULT_RADAR_TEMPLATE } from '@/lib/radar-templates';
 import { PosterGenerator } from '@/components/PosterGenerator';
-
-const RADAR_DIMENSION_NAMES = [
-  "代码逻辑掌握",
-  "语法规范运用",
-  "问题排查解决",
-  "课堂专注参与",
-  "创意拓展实现",
-  "知识点复用能力"
-];
 
 interface PageParams {
   studentId: string;
@@ -75,7 +68,7 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
   
   // Form State
   const [radarDimensions, setRadarDimensions] = useState<RadarDimension[]>(
-    RADAR_DIMENSION_NAMES.map(name => ({ name, score: 7 }))
+    () => applyRadarTemplate(DEFAULT_RADAR_TEMPLATE, [], 7)
   );
   const [coreStrengths, setCoreStrengths] = useState('');
   const [areasToImprove, setAreasToImprove] = useState('');
@@ -466,6 +459,7 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
                 </h2>
               </div>
               
+              <RadarTemplatePicker dimensions={radarDimensions} onChange={setRadarDimensions} initialScore={7} disabled={saving || generating} />
               <div className="flex flex-col items-center">
                 <RadarChart
                   dimensions={radarDimensions}

@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { RadarDimension } from '@/lib/data-api';
+import { matchingRadarScores } from '@/lib/radar-templates';
+import { drawRadarLabel } from '@/lib/radar-labels';
 
-interface RadarDimension {
-  name: string;
-  score: number;
-}
 
 interface RadarChartProps {
   dimensions: Array<RadarDimension>;
@@ -27,6 +26,7 @@ export function RadarChart({
   showScore = true
 }: RadarChartProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const comparison = matchingRadarScores(dimensions, previousDimensions);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,7 +47,7 @@ export function RadarChart({
     const maxRadius = size * 0.35; // 缩小雷达图半径，为标签留更多空间
     const levels = 5;
     const dimensionCount = dimensions.length;
-    const angleStep = (Math.PI * 2) / dimensionCount;
+    const angleStep = (Math.PI * 2) / Math.max(1, dimensionCount);
 
     // Clear canvas
     ctx.clearRect(0, 0, canvasSize, canvasSize);
@@ -87,10 +87,10 @@ export function RadarChart({
     }
 
     // Draw previous data polygon (if exists) - 灰色虚线
-    if (previousDimensions && previousDimensions.length === dimensionCount) {
+    if (comparison) {
       ctx.beginPath();
       for (let i = 0; i < dimensionCount; i++) {
-        const value = previousDimensions[i]?.score || 0;
+        const value = comparison[i].score;
         const normalizedValue = value / 10;
         const angle = i * angleStep - Math.PI / 2;
         const x = centerX + maxRadius * normalizedValue * Math.cos(angle);
@@ -193,24 +193,23 @@ export function RadarChart({
         }
 
         ctx.fillStyle = '#374151';
-        ctx.fillText(dimensions[i]?.name || '', x, y);
+        drawRadarLabel(ctx, dimensions[i].name, x, y, canvasSize);
       }
     }
-  }, [dimensions, previousDimensions, size, showLabels, showScore]);
+  }, [dimensions, comparison, size, showLabels, showScore]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!editable || !onDimensionChange) return;
+    if (!editable || !onDimensionChange || dimensions.length === 0) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
     const padding = 65;
     const canvasSize = size + padding * 2;
     
-    const x = (e.clientX - rect.left) * dpr / dpr - padding;
-    const y = (e.clientY - rect.top) * dpr / dpr - padding;
+    const x = (e.clientX - rect.left) * canvasSize / rect.width - padding;
+    const y = (e.clientY - rect.top) * canvasSize / rect.height - padding;
     const centerX = canvasSize / 2 - padding;
     const centerY = canvasSize / 2 - padding;
     const maxRadius = size * 0.35;
@@ -235,14 +234,14 @@ export function RadarChart({
   const canvasSize = size + padding * 2;
 
   return (
-    <div className="relative">
+    <div className="relative max-w-full">
       <canvas
         ref={canvasRef}
-        style={{ width: canvasSize, height: canvasSize }}
-        className={`cursor-pointer ${editable ? 'hover:opacity-90' : ''}`}
+        style={{ width: canvasSize, aspectRatio: 1 }}
+        className={`h-auto max-w-full ${editable ? 'cursor-pointer hover:opacity-90' : ''}`}
         onClick={handleCanvasClick}
       />
-      {previousDimensions && (
+      {comparison && (
         <div className="flex items-center justify-center gap-4 mt-2 text-xs text-gray-500">
           <div className="flex items-center gap-1">
             <div className="w-3 h-3 rounded bg-blue-400 opacity-50"></div>

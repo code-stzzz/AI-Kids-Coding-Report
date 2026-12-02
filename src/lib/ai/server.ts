@@ -29,7 +29,7 @@ export interface StoredSettings {
   storageReady: boolean;
 }
 
-export async function verifiedUser(request: NextRequest): Promise<string> {
+export async function verifiedUser(request: NextRequest, message = '请先登录后使用 AI 功能。'): Promise<string> {
   const { url, anonKey } = getSupabaseCredentials();
   const header = request.headers.get("authorization");
   const token = header?.startsWith("Bearer ")
@@ -45,7 +45,7 @@ export async function verifiedUser(request: NextRequest): Promise<string> {
   const { data, error } = token
     ? await client.auth.getUser(token)
     : await client.auth.getUser();
-  if (error || !data.user) throw new AIError("请先登录后使用 AI 功能。", 401);
+  if (error || !data.user) throw new AIError(message, 401);
   return data.user.id;
 }
 

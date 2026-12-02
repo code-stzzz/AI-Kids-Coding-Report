@@ -27,7 +27,7 @@ export function buildReportMessages(input: GenerateInput, instructions = DEFAULT
     课程单元: input.courseUnitName,
     本阶段学习内容: input.currentStageContent,
     下阶段学习内容: input.nextStageContent,
-    六维能力表现: input.radarDimensions.map(d => ({ 维度: d.name, 评价: level(d.score) })),
+    能力表现: input.radarDimensions.map(d => ({ 维度: d.name, 评分说明: d.description || undefined, 评价: level(d.score) })),
     核心进步点: input.coreStrengths || "暂无",
     待提升点: input.areasToImprove || "暂无",
     后续赛考规划: input.competitionPlans || "暂无",

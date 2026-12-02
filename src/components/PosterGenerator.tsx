@@ -3,11 +3,10 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { Loader2, X, Download, ZoomIn, ZoomOut, RotateCcw, Calendar } from 'lucide-react';
 import { domToPng } from 'modern-screenshot';
+import type { RadarDimension } from '@/lib/data-api';
+import { matchingRadarScores } from '@/lib/radar-templates';
+import { drawRadarLabel } from '@/lib/radar-labels';
 
-interface RadarDimension {
-  name: string;
-  score: number;
-}
 
 interface PosterData {
   studentName: string;
@@ -61,7 +60,7 @@ function RadarChartCanvas({ dimensions, previousDimensions, size }: {
     const maxRadius = size * 0.33; // 缩小雷达图半径，为标签留更多空间
     const levels = 5;
     const dimensionCount = dimensions.length;
-    const angleStep = (Math.PI * 2) / dimensionCount;
+    const angleStep = (Math.PI * 2) / Math.max(1, dimensionCount);
 
     // Clear canvas
     ctx.clearRect(0, 0, canvasSize, canvasSize);
@@ -204,7 +203,7 @@ function RadarChartCanvas({ dimensions, previousDimensions, size }: {
         x -= 5;
       }
 
-      ctx.fillText(dimensions[i]?.name || '', x, y);
+      drawRadarLabel(ctx, dimensions[i].name, x, y, canvasSize);
     }
   }, [dimensions, previousDimensions, size]);
 
@@ -217,6 +216,7 @@ function RadarChartCanvas({ dimensions, previousDimensions, size }: {
 }
 
 export function PosterGenerator({ data, onClose }: PosterGeneratorProps) {
+  const comparison = matchingRadarScores(data.radarDimensions, data.previousRadarDimensions);
   const posterRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -380,9 +380,9 @@ export function PosterGenerator({ data, onClose }: PosterGeneratorProps) {
           marginBottom: '10px',
           textAlign: 'center'
         }}>
-          六维能力雷达图
+          能力雷达图
         </div>
-        {data.previousRadarDimensions && (
+        {comparison && (
           <div style={{ 
             fontSize: '12px', 
             color: '#64748b',
@@ -403,7 +403,7 @@ export function PosterGenerator({ data, onClose }: PosterGeneratorProps) {
         )}
         <RadarChartCanvas 
           dimensions={data.radarDimensions} 
-          previousDimensions={data.previousRadarDimensions}
+          previousDimensions={comparison}
           size={280} 
         />
       </div>

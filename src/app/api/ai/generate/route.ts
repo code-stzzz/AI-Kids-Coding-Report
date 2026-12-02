@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     );
     if (!input.success)
       return aiJson(
-        { error: "请检查学生、课程和六项能力评分是否填写完整。" },
+        { error: "请检查学生、课程和 3–8 项能力评分是否填写完整。" },
         400,
       );
     const settings = await readSettings(userId);

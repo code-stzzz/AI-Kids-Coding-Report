@@ -230,6 +230,12 @@ export default function HomePage() {
         </Link>
       </section>
 
+      <div className="mt-5">
+        <Link href="/settings/radar-templates" className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50">
+          <Layers className="h-4 w-4" />管理雷达图模板
+        </Link>
+      </div>
+
       {/* Feature Highlights */}
       <section className="mt-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 text-white">
         <div className="text-center mb-6">
@@ -250,7 +256,7 @@ export default function HomePage() {
               <FileText className="w-5 h-5" />
             </div>
             <h4 className="font-medium text-sm mb-1">雷达图可视化</h4>
-            <p className="text-xs text-blue-100">六维度能力分析</p>
+            <p className="text-xs text-blue-100">自定义能力维度</p>
           </div>
           <div className="text-center">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2">

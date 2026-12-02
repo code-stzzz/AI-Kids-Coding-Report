@@ -33,17 +33,9 @@ import {
   CurriculumVersion
 } from '@/lib/data-api';
 import { RadarChart } from '@/components/RadarChart';
+import { RadarTemplatePicker } from '@/components/RadarTemplatePicker';
+import { applyRadarTemplate, DEFAULT_RADAR_TEMPLATE } from '@/lib/radar-templates';
 import { PosterGenerator } from '@/components/PosterGenerator';
-
-// 雷达图维度配置
-const RADAR_DIMENSIONS = [
-  { name: '代码逻辑掌握', description: '理解程序执行流程，能够设计合理的算法逻辑' },
-  { name: '语法规范运用', description: '正确使用编程语言的语法规则，代码风格规范' },
-  { name: '问题排查解决', description: '能够独立发现和解决代码中的错误和问题' },
-  { name: '课堂专注参与', description: '课堂学习专注度高，积极参与互动讨论' },
-  { name: '创意拓展实现', description: '能够举一反三，创造性地扩展项目功能' },
-  { name: '知识点复用能力', description: '能够将已学知识灵活应用到新场景中' },
-];
 
 function StudentReportContent() {
   const router = useRouter();
@@ -79,7 +71,7 @@ function StudentReportContent() {
   
   // 表单数据
   const [radarDimensions, setRadarDimensions] = useState<RadarDimension[]>(
-    RADAR_DIMENSIONS.map(d => ({ name: d.name, score: 8 }))
+    () => applyRadarTemplate(DEFAULT_RADAR_TEMPLATE)
   );
   const [coreStrengths, setCoreStrengths] = useState('');
   const [areasToImprove, setAreasToImprove] = useState('');
@@ -253,19 +245,17 @@ function StudentReportContent() {
         initialVersionId = versionsForLang[0].id;
       }
       
+      let initialUnit: CourseUnit | undefined;
       // 立即加载课程单元
       if (initialVersionId) {
         const courseData = await getCourseUnits({ versionId: initialVersionId });
         setCourseUnits(courseData);
         setSelectedVersionId(initialVersionId);
         
-        // 优先使用 URL 参数中的课程单元 ID
-        if (courseUnitIdParam && courseData.some(c => c.id === courseUnitIdParam)) {
-          const unit = courseData.find(c => c.id === courseUnitIdParam);
-          if (unit) {
-            setSelectedCourseUnit(unit);
-          }
-        }
+        initialUnit = courseData.find(c => c.id === courseUnitIdParam)
+          || courseData.find(c => c.period_number === studentData.learning_cycle)
+          || courseData[0];
+        setSelectedCourseUnit(initialUnit || null);
       }
       
       // 加载所有语言及其版本数据（用于下阶段三级选择）
@@ -293,8 +283,8 @@ function StudentReportContent() {
       }
       
       // 加载现有报告
-      const reports = await getReports({ studentId });
-      const report = reports.find(r => r.student_id === studentId && r.course_unit_id === courseUnitIdParam);
+      const reports = initialUnit ? await getReports({ studentId, courseUnitId: initialUnit.id }) : [];
+      const report = reports.find(r => r.student_id === studentId && r.course_unit_id === initialUnit?.id);
       if (report) {
         setExistingReport(report);
         setRadarDimensions(report.radar_dimensions);
@@ -378,6 +368,10 @@ function StudentReportContent() {
   // 保存报告
   const saveReport = async (showAlert: boolean = true): Promise<boolean> => {
     if (!student || !selectedCourseUnit) return false;
+    if (existingReport && existingReport.course_unit_id !== selectedCourseUnit.id) {
+      alert('当前正在编辑另一课程单元的报告。请返回报告名单，从目标单元打开报告后再保存。');
+      return false;
+    }
     
     setSaving(true);
     try {
@@ -397,19 +391,18 @@ function StudentReportContent() {
       };
       
       if (existingReport) {
-        await updateReport({
+        const saved = await updateReport({
           id: existingReport.id,
           ...reportData
         });
+        setExistingReport(saved);
       } else {
-        await createReport(reportData);
+        setExistingReport(await createReport(reportData));
       }
       
       if (showAlert) {
         alert('保存成功！');
       }
-      // 重新加载数据以更新状态
-      loadData();
       return true;
     } catch (error) {
       console.error('保存失败:', error);
@@ -643,16 +636,17 @@ function StudentReportContent() {
               </div>
             </div>
 
-            {/* 六维能力评分 */}
+            {/* 能力评分 */}
             <div className="bg-white rounded-2xl shadow-sm border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">六维能力评分</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">能力评分</h2>
+              <RadarTemplatePicker dimensions={radarDimensions} onChange={setRadarDimensions} disabled={saving || generating} />
               <div className="space-y-4">
                 {radarDimensions.map((dimension, index) => (
                   <div key={dimension.name}>
                     <div className="flex items-center justify-between mb-2">
                       <div>
                         <span className="text-sm font-medium text-gray-700">{dimension.name}</span>
-                        <p className="text-xs text-gray-400">{RADAR_DIMENSIONS[index].description}</p>
+                        <p className="text-xs text-gray-500">{dimension.description ?? DEFAULT_RADAR_TEMPLATE.axes.find(axis => axis.name === dimension.name)?.description}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
@@ -896,13 +890,14 @@ function StudentReportContent() {
 }
 
 export default function StudentReportPage() {
+  const { studentId } = useParams();
   return (
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
       </div>
     }>
-      <StudentReportContent />
+      <StudentReportContent key={String(studentId)} />
     </Suspense>
   );
 }

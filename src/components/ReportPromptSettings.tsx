@@ -38,7 +38,7 @@ export function ReportPromptSettings() {
   return <section className="mb-6 rounded-2xl border bg-white p-6 space-y-4">
     <div><h2 className="text-lg font-semibold">报告生成提示词</h2>
       <p className="text-sm text-slate-500 mt-1">设置语气、篇幅、各段要求和学习建议。仅作用于当前账号，对扣子和自定义 AI 接口都生效，已保存的报告不变。</p></div>
-    <p className="text-sm text-slate-500">学生姓名、课程内容、六维能力评价和教师填写的进步点等会自动带入，无需在这里填写学生资料。报告结构由系统保留。</p>
+    <p className="text-sm text-slate-500">学生姓名、课程内容、雷达图能力评价和教师填写的进步点等会自动带入，无需在这里填写学生资料。报告结构由系统保留。</p>
     {settings && <p className="text-sm">{settings.isDefault ? '当前使用默认提示词' : '当前使用自定义提示词'}{dirty ? ' · 有未保存修改' : ''}</p>}
     {settings && !settings.storageReady && <p role="alert" className="text-amber-700">当前使用默认提示词。保存自定义配置前，需要管理员执行提示词数据库初始化脚本。</p>}
     <label className="block text-sm font-medium" htmlFor="report-prompt">写作要求</label>

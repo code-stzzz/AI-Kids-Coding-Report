@@ -465,6 +465,7 @@ export async function deleteStudent(id: string): Promise<void> {
 export interface RadarDimension {
   name: string;
   score: number;
+  description?: string;
 }
 
 export interface StudyReport {
