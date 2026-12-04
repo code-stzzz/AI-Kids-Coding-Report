@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { buildReportMessages } from "@/lib/ai/prompt";
-import { readPrompt } from "@/lib/ai/prompt-settings";
+import { resolveReportPrompt } from "@/lib/ai/prompt-settings";
 import { generateInput, parseReport } from "@/lib/ai/validation";
 import { invokeCompatible } from "@/lib/ai/provider";
 import {
@@ -23,12 +23,12 @@ export async function POST(request: NextRequest) {
     );
     if (!input.success)
       return aiJson(
-        { error: "请检查学生、课程和 3–8 项能力评分是否填写完整。" },
+        { error: "请检查提示词模板、学生、课程和 3–8 项能力评分。" },
         400,
       );
     const settings = await readSettings(userId);
-    const prompt = await readPrompt(userId);
-    const messages = buildReportMessages(input.data, prompt.prompt);
+    const prompt = await resolveReportPrompt(userId, input.data.promptTemplateId);
+    const messages = buildReportMessages(input.data, prompt);
     let content: string;
     if (settings.activeProfileId) {
       const profile = settings.profiles.find(

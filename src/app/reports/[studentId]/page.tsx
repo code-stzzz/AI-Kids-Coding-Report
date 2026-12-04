@@ -36,6 +36,7 @@ import {
 } from '@/lib/data-api';
 import { RadarChart } from '@/components/RadarChart';
 import { RadarTemplatePicker } from '@/components/RadarTemplatePicker';
+import { ReportPromptPicker, useReportPromptChoice } from '@/components/ReportPromptPicker';
 import { applyRadarTemplate, DEFAULT_RADAR_TEMPLATE } from '@/lib/radar-templates';
 import { PosterGenerator } from '@/components/PosterGenerator';
 
@@ -79,6 +80,7 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
   // Computed values
   const selectedLanguage = languages.find(l => l.id === selectedLanguageId);
   const selectedCourseUnit = courseUnits.find(c => c.id === selectedCourseUnitId);
+  const { promptTemplateId, setPromptTemplateId } = useReportPromptChoice(`${studentId}:${selectedCourseUnitId}`);
 
   useEffect(() => {
     loadInitialData();
@@ -220,6 +222,7 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          promptTemplateId,
           languageName: selectedLanguage.name,
           courseUnitName: selectedCourseUnit.name,
           currentStageContent: selectedCourseUnit.current_stage_content,
@@ -231,11 +234,8 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
         })
       });
 
-      if (!response.ok) {
-        throw new Error('AI生成失败');
-      }
-
       const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'AI生成失败，请重试。');
       
       if (result.progressDescription) {
         setProgressDescription(result.progressDescription);
@@ -248,7 +248,7 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
       }
     } catch (error) {
       console.error('AI生成失败:', error);
-      setGeneratingError('AI生成失败，请重试');
+      setGeneratingError(error instanceof Error ? error.message : 'AI生成失败，请重试。');
     } finally {
       setGenerating(false);
     }
@@ -567,6 +567,7 @@ export default function ReportEditorPage({ params }: { params: Promise<PageParam
                 </button>
               </div>
               
+              <ReportPromptPicker value={promptTemplateId} onChange={setPromptTemplateId} disabled={generating} />
               {generatingError && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
                   <AlertCircle className="w-4 h-4 inline mr-2" />

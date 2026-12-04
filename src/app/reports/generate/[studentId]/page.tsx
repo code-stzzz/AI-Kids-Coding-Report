@@ -34,6 +34,7 @@ import {
 } from '@/lib/data-api';
 import { RadarChart } from '@/components/RadarChart';
 import { RadarTemplatePicker } from '@/components/RadarTemplatePicker';
+import { ReportPromptPicker, useReportPromptChoice } from '@/components/ReportPromptPicker';
 import { applyRadarTemplate, DEFAULT_RADAR_TEMPLATE } from '@/lib/radar-templates';
 import { PosterGenerator } from '@/components/PosterGenerator';
 
@@ -54,6 +55,7 @@ function StudentReportContent() {
   const [selectedVersionId, setSelectedVersionId] = useState<string>(''); // 选择的版本
   const [courseUnits, setCourseUnits] = useState<CourseUnit[]>([]);
   const [selectedCourseUnit, setSelectedCourseUnit] = useState<CourseUnit | null>(null);
+  const { promptTemplateId, setPromptTemplateId } = useReportPromptChoice(`${studentId}:${selectedCourseUnit?.id ?? ''}`);
   const [selectedNextCourseUnit, setSelectedNextCourseUnit] = useState<CourseUnit | null>(null); // 选择的下阶段课程单元
   const [existingReport, setExistingReport] = useState<StudyReport | null>(null);
   const [previousReport, setPreviousReport] = useState<StudyReport | null>(null); // 上一个周期的报告，用于雷达图对比
@@ -87,6 +89,7 @@ function StudentReportContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [generatingError, setGeneratingError] = useState('');
   const [showPoster, setShowPoster] = useState(false);
 
   useEffect(() => {
@@ -331,11 +334,13 @@ function StudentReportContent() {
     if (!selectedCourseUnit || !student) return;
     
     setGenerating(true);
+    setGeneratingError('');
     try {
       const response = await authFetch('/api/ai/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          promptTemplateId,
           languageName: language?.name || '',
           courseUnitName: selectedCourseUnit.name,
           currentStageContent: selectedCourseUnit.current_stage_content,
@@ -349,6 +354,7 @@ function StudentReportContent() {
       });
       
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'AI生成失败，请稍后重试。');
       
       if (data.progressDescription) setProgressDescription(data.progressDescription);
       if (data.improvementDescription) setImprovementDescription(data.improvementDescription);
@@ -359,7 +365,7 @@ function StudentReportContent() {
       if (data.improvementPlan3) setImprovementPlan3(data.improvementPlan3);
     } catch (error) {
       console.error('AI生成失败:', error);
-      alert('AI生成失败，请稍后重试');
+      setGeneratingError(error instanceof Error ? error.message : 'AI生成失败，请稍后重试。');
     } finally {
       setGenerating(false);
     }
@@ -711,9 +717,8 @@ function StudentReportContent() {
                   )}
                 </button>
               </div>
-              <p className="text-sm text-gray-500 mb-4">
-                基于课程内容、评分和关键点，AI将自动生成进步表现、待提升方向描述和鼓励寄语
-              </p>
+              <ReportPromptPicker value={promptTemplateId} onChange={setPromptTemplateId} disabled={generating} />
+              {generatingError && <p role="alert" className="text-sm text-red-600">{generatingError}</p>}
             </div>
 
             {/* 进步表现描述 */}

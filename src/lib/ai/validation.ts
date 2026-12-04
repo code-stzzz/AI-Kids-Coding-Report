@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AI_PRESETS } from "./catalog";
 import { AIError } from "./errors";
 import { MAX_RADAR_AXES, MAX_RADAR_DESCRIPTION, MIN_RADAR_AXES } from '../radar-templates';
+import { promptTemplateChoice } from './prompt-templates';
 
 export const profileInput = z
   .object({
@@ -98,6 +99,7 @@ export function validateBaseUrl(
 }
 
 export const generateInput = z.object({
+  promptTemplateId: promptTemplateChoice.optional(),
   languageName: z.string().trim().min(1).max(80),
   courseUnitName: z.string().trim().min(1).max(160),
   currentStageContent: z.string().max(20000),
